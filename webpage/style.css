@@ -1,4 +1,41 @@
 /* CSS: หน้าตา สี ขนาด ตำแหน่ง */
 body {
   font-family: system-ui, sans-serif;
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  border-radius: 999px;
+  padding: 10px 28px;
+  margin: 8px 0;
+  text-align: center;
+  background: #d1e8ff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editButton,
+.deleteButton {
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  color: #333;
+  background: linear-gradient(90deg, #ffd1d1, #ffe6c7, #fff7c7, #d6f5d6, #d1e8ff, #e8d1ff);
 }
