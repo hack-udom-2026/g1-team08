@@ -8,40 +8,46 @@ app.use(express.json());
 
 // routes here, all under /api/
 
-const items = [
-  { id: 1, title: "อ่านหนังสือวิชาฟิสิกส์" },
-  { id: 2, title: "ทำรายงานวิชาเคมี" },
-  { id: 3, title: "ฝึกโจทย์วิชาชีววิทยา" },
-];
-let nextId = 4;
+let ready = false;
+async function ensureTable() {
+  if (ready) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL)").run();
+  ready = true;
+}
 
-app.get("/api/item", (req, res) => {
-  res.json(items);
+app.get("/api/item", async (req, res) => {
+  await ensureTable();
+  const { results } = await env.DB.prepare("SELECT id, title FROM items ORDER BY id").all();
+  res.json(results);
 });
 
-app.post("/api/item", (req, res) => {
+app.post("/api/item", async (req, res) => {
+  await ensureTable();
   const title = (req.body.title || "").trim();
   if (!title) return res.status(400).json({ error: "title is empty" });
-  const item = { id: nextId++, title };
-  items.push(item);
+  const item = await env.DB.prepare("INSERT INTO items (title) VALUES (?) RETURNING *").bind(title).first();
   res.status(201).json(item);
 });
 
-app.put("/api/item/:id", (req, res) => {
-  const item = items.find((entry) => entry.id === Number(req.params.id));
-  if (!item) return res.status(404).json({ error: "not found" });
+app.put("/api/item/:id", async (req, res) => {
+  await ensureTable();
+  const id = Number(req.params.id);
   if (req.body.title !== undefined) {
     const title = String(req.body.title).trim();
     if (!title) return res.status(400).json({ error: "title is empty" });
-    item.title = title;
+    const item = await env.DB.prepare("UPDATE items SET title = ? WHERE id = ? RETURNING *").bind(title, id).first();
+    if (!item) return res.status(404).json({ error: "not found" });
+    return res.json(item);
   }
+  const item = await env.DB.prepare("SELECT id, title FROM items WHERE id = ?").bind(id).first();
+  if (!item) return res.status(404).json({ error: "not found" });
   res.json(item);
 });
 
-app.delete("/api/item/:id", (req, res) => {
-  const index = items.findIndex((entry) => entry.id === Number(req.params.id));
-  if (index === -1) return res.status(404).json({ error: "not found" });
-  items.splice(index, 1);
+app.delete("/api/item/:id", async (req, res) => {
+  await ensureTable();
+  const deleted = await env.DB.prepare("DELETE FROM items WHERE id = ? RETURNING id").bind(Number(req.params.id)).first();
+  if (!deleted) return res.status(404).json({ error: "not found" });
   res.status(204).end();
 });
 
